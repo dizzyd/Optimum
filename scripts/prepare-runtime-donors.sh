@@ -137,6 +137,54 @@ exclude_compile_items "$survival_project" \
     "Vintagestory/ServerMods/ChiselBlockBulkSetMaterial.cs" \
     "Vintagestory/ServerMods/UpgradeTasks.cs"
 
+resolve_references() {
+    local project_file="$1"
+    VANILLA_DIR="$vanilla_dir" perl -0pi -e '
+        my @dirs = ("$ENV{VANILLA_DIR}/Lib", $ENV{VANILLA_DIR}, "$ENV{VANILLA_DIR}/Mods");
+        # Pass 1: Self-closing references without HintPath
+        s{<Reference Include="([^"]+)"\s*/>}{
+            my $name = $1;
+            my $found = "";
+            for my $dir (@dirs) {
+                my $probe = "$dir/$name.dll";
+                if (-f $probe) {
+                    $found = $probe;
+                    last;
+                }
+            }
+            if ($found) {
+                qq{<Reference Include="$name">\n      <HintPath>$found</HintPath>\n      <Private>false</Private>\n    </Reference>};
+            } else {
+                qq{<Reference Include="$name" />};
+            }
+        }ge;
+        # Pass 2: References with HintPath that does not exist on disk
+        s{<Reference Include="([^"]+)">\s*<HintPath>([^<]+)</HintPath>\s*</Reference>}{
+            my $name = $1;
+            my $hint = $2;
+            if (-f $hint) {
+                qq{<Reference Include="$name">\n      <HintPath>$hint</HintPath>\n    </Reference>};
+            } else {
+                my $found = "";
+                for my $dir (@dirs) {
+                    my $probe = "$dir/$name.dll";
+                    if (-f $probe) {
+                        $found = $probe;
+                        last;
+                    }
+                }
+                if ($found) {
+                    qq{<Reference Include="$name">\n      <HintPath>$found</HintPath>\n      <Private>false</Private>\n    </Reference>};
+                } else {
+                    qq{<Reference Include="$name">\n      <HintPath>$hint</HintPath>\n    </Reference>};
+                }
+            }
+        }ge;
+    ' "$project_file"
+}
+resolve_references "$essentials_project"
+resolve_references "$survival_project"
+
 eligible_projects=()
 for project in VSEssentials VSSurvivalMod; do
     project_ready=1

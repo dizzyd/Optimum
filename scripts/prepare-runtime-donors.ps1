@@ -146,6 +146,45 @@ function Exclude-CompileItems {
     [IO.File]::WriteAllText($ProjectFile, $text)
 }
 
+function Resolve-ProjectReferences {
+    param([string]$ProjectFile)
+    $text = [IO.File]::ReadAllText($ProjectFile)
+    $searchPaths = @(
+        (Join-Path $VanillaDir 'Lib'),
+        $VanillaDir,
+        (Join-Path $VanillaDir 'Mods')
+    )
+    # Pass 1: Self-closing references without HintPath
+    $text = [regex]::Replace($text, '<Reference Include="([^"]+)"\s*/>', {
+        param($m)
+        $assemblyName = $m.Groups[1].Value
+        foreach ($dir in $searchPaths) {
+            $probe = Join-Path $dir "$assemblyName.dll"
+            if (Test-Path $probe) {
+                return ('<Reference Include="{0}"><HintPath>{1}</HintPath><Private>false</Private></Reference>' -f $assemblyName, $probe)
+            }
+        }
+        return $m.Value
+    })
+    # Pass 2: References with HintPath that does not exist on disk
+    $text = [regex]::Replace($text, '<Reference Include="([^"]+)">\s*<HintPath>([^<]+)</HintPath>\s*</Reference>', {
+        param($m)
+        $assemblyName = $m.Groups[1].Value
+        $hintPath = $m.Groups[2].Value
+        if (Test-Path $hintPath) {
+            return $m.Value
+        }
+        foreach ($dir in $searchPaths) {
+            $probe = Join-Path $dir "$assemblyName.dll"
+            if (Test-Path $probe) {
+                return ('<Reference Include="{0}"><HintPath>{1}</HintPath><Private>false</Private></Reference>' -f $assemblyName, $probe)
+            }
+        }
+        return $m.Value
+    })
+    [IO.File]::WriteAllText($ProjectFile, $text)
+}
+
 $essentialsProject = Decompile-Mod `
     'VSEssentials' `
     (Join-Path $VanillaDir 'Mods/VSEssentials.dll')
@@ -165,6 +204,8 @@ Exclude-CompileItems $survivalProject @(
     'Vintagestory/ServerMods/ChiselBlockBulkSetMaterial.cs',
     'Vintagestory/ServerMods/UpgradeTasks.cs'
 )
+Resolve-ProjectReferences $essentialsProject
+Resolve-ProjectReferences $survivalProject
 
 foreach ($project in @('VSEssentials', 'VSSurvivalMod')) {
     $patchRoot = Join-Path $repoRoot "patches/runtime/$project"
