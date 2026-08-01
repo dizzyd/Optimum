@@ -1,0 +1,33 @@
+diff --git a/VSSurvivalMod/Vintagestory/GameContent/GearRenderer.cs b/VSSurvivalMod/Vintagestory/GameContent/GearRenderer.cs
+--- a/VSSurvivalMod/Vintagestory/GameContent/GearRenderer.cs
++++ b/VSSurvivalMod/Vintagestory/GameContent/GearRenderer.cs
+@@ -57,5 +57,14 @@ public class GearRenderer : IRenderer, IDisposable
+ 			capi.Render.GetOrLoadTexture(name, ref rustTexture);
+ 			shape = Shape.TryGet(capi, "shapes/entity/lore/supermech/thunderlord.json");
++			if (shape == null)
++			{
++				return;
++			}
+ 			tripodAnim = new AnimationUtil(capi, tripodPos);
+ 			tripodAnim.InitializeShapeAndAnimator("tripod", shape, capi.Tesselator.GetTextureSource(block), null, out var _);
++			if (tripodAnim.renderer == null)
++			{
++				tripodAnim = null;
++				return;
++			}
+ 			tripodAnim.StartAnimation(new AnimationMetaData
+@@ -126,5 +126,5 @@ public class GearRenderer : IRenderer, IDisposable
+ 	public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
+ 	{
+-		if (tripodAnim != null)
++		if (tripodAnim?.renderer != null)
+ 		{
+ 			if (capi.IsGamePaused)
+@@ -156,3 +162,7 @@ public class GearRenderer : IRenderer, IDisposable
+ 	private void updateSuperMechState(float deltaTime, EnumRenderStage stage)
+ 	{
++		if (tripodAnim?.renderer == null)
++		{
++			return;
++		}
+ 		float num = 0f;

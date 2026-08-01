@@ -1,0 +1,27 @@
+diff --git a/VSSurvivalMod/Systems/TemporalStability/GearRenderer.cs b/VSSurvivalMod/Systems/TemporalStability/GearRenderer.cs
+--- a/VSSurvivalMod/Systems/TemporalStability/GearRenderer.cs
++++ b/VSSurvivalMod/Systems/TemporalStability/GearRenderer.cs
+@@ -72,5 +72,11 @@ namespace Vintagestory.GameContent
+             shape = Shape.TryGet(capi, "shapes/entity/lore/supermech/thunderlord.json");
+ 
++            if (shape == null) return;
+             tripodAnim = new AnimationUtil(capi, tripodPos);
+             tripodAnim.InitializeShapeAndAnimator("tripod", shape, capi.Tesselator.GetTextureSource(block), null, out var _);
++            if (tripodAnim.renderer == null)
++            {
++                tripodAnim = null;
++                return;
++            }
+             tripodAnim.StartAnimation(new AnimationMetaData() { Animation = "walk", Code = "walk", BlendMode = EnumAnimationBlendMode.Average, AnimationSpeed = 0.1f });
+@@ -138,4 +144,4 @@ namespace Vintagestory.GameContent
+         public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
+         {
+-            if (tripodAnim == null) return;
++            if (tripodAnim?.renderer == null) return;
+             if (capi.IsGamePaused) deltaTime = 0;
+@@ -163,4 +169,5 @@ namespace Vintagestory.GameContent
+         private void updateSuperMechState(float deltaTime, EnumRenderStage stage)
+         {
++            if (tripodAnim?.renderer == null) return;
+             float targetRaiseyRel = 0;
+             if (bh != null) targetRaiseyRel = GameMath.Clamp((float)bh.GlichEffectStrength * 5f - 1.75f, 0, 1);

@@ -333,7 +333,7 @@ detect_prereqs() {
         else
             PREREQ_LABEL[ilspycmd]="ilspycmd $ilspy_ver (decompiler)"
         fi
-        PREREQ_INSTALL_CMD[ilspycmd]="${DOTNET_BIN:-$HOME/.dotnet/dotnet} tool update -g ilspycmd --version $ilspy_ver"
+        PREREQ_INSTALL_CMD[ilspycmd]="${DOTNET_BIN:-$HOME/.dotnet/dotnet} tool update -g ilspycmd --version $ilspy_ver --allow-downgrade"
     fi
 }
 

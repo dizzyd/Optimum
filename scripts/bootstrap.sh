@@ -116,8 +116,10 @@ extract_archive() {
 }
 
 normalize_lf() {
-  find "$1" -type f \( -name '*.cs' -o -name '*.csproj' -o -name '*.json' -o -name '*.xml' -o -name '*.props' -o -name '*.targets' \) -print0 |
-    while IFS= read -r -d '' file; do perl -0pi -e 's/\r\n/\n/g' "$file"; done
+  local root="$1"
+  [[ -d "$root" ]] || return 0
+  find "$root" -type f \( -name '*.cs' -o -name '*.csproj' -o -name '*.json' -o -name '*.xml' -o -name '*.props' -o -name '*.targets' -o -name '*.patch' -o -name '*.ps1' -o -name '*.sh' -o -name '*.cmd' -o -name '*.slnx' \) -print0 |
+    while IFS= read -r -d '' file; do perl -0pi -e 's/\r\n/\n/g; s/\r/\n/g' "$file"; done
 }
 
 git_apply_optimum_patch() {
@@ -263,7 +265,9 @@ for entry in "${decompile_targets[@]}"; do
     find "$out" -maxdepth 1 -name '*.csproj' -exec perl -0pi -e 's#<LangVersion>15\.0</LangVersion>#<LangVersion>latest</LangVersion>#g' {} \;
   fi
 
+  normalize_lf "$out"
   copy_tree_fresh "$out" "$repo_root/$work_dir"
+  normalize_lf "$repo_root/$work_dir"
 done
 
 # 3. Clone compile-target forks (VintagestoryApi, Cairo).
@@ -275,13 +279,16 @@ if [[ -f "$forks_file" ]]; then
     if [[ ! -d "$base" || "$refresh" == "1" ]]; then
       rm -rf "$base"
       echo "Cloning $name at $ref"
-      git clone --quiet "$url" "$base"
+      git -c core.autocrlf=false -c core.eol=lf clone --quiet "$url" "$base"
+      git -C "$base" config core.autocrlf false
+      git -C "$base" config core.eol lf
       git -C "$base" checkout --quiet "$ref"
       rm -rf "$base/.git"
       normalize_lf "$base"
     fi
 
     copy_tree_fresh "$base" "$repo_root/$name"
+    normalize_lf "$repo_root/$name"
   done < <(
     python3 - "$forks_file" <<'PY'
 import json, sys
@@ -301,7 +308,7 @@ if [[ -f "$forks_file" ]]; then
     dest="$ref_dir/$name"
     if [[ ! -d "$dest" ]]; then
       echo "Cloning reference: $name"
-      git clone --quiet --depth=1 "$url" "$dest" 2>/dev/null
+      git -c core.autocrlf=false -c core.eol=lf clone --quiet --depth=1 "$url" "$dest" 2>/dev/null
       git -C "$dest" checkout --quiet "$ref" 2>/dev/null
     fi
   done < <(
@@ -324,7 +331,7 @@ echo "Applying post-decompile fixups..."
 # Anchored fixup patterns fail on lines that end with \r, so this must run before any fixup.
 # perl -pi instead of sed -i: macOS BSD sed reads GNU-style -i arguments as the backup
 # suffix and then parses the target path as its script, which aborts the bootstrap.
-find "$repo_root/build" -name '*.cs' -print0 | xargs -0 perl -pi -e 's/\r$//'
+normalize_lf "$repo_root/build"
 
 vanilla_lib="$repo_root/.vanilla/win-x64/vintagestory/Lib"
 
@@ -1160,6 +1167,8 @@ echo "Baseline snapshot saved to .baseline/."
 #                   Example: PATCH_FILTER="AnimationUtil,SystemRender" skips those patches
 
 patches_dir="$repo_root/patches"
+normalize_lf "$patches_dir"
+normalize_lf "$sources_dir"
 patch_filter="${PATCH_FILTER:-all}"
 vanilla_patch_projects="VintagestoryLib Vintagestory"
 

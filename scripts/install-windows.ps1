@@ -729,16 +729,13 @@ function Invoke-OptimumBuild {
         Set-ItemProperty -Path $regKey -Name 'Publisher' -Value 'Zaldaryon'
         Set-ItemProperty -Path $regKey -Name 'InstallLocation' -Value "$InstallDir\"
         Set-ItemProperty -Path $regKey -Name 'DisplayIcon' -Value (Join-Path $InstallDir 'Optimum.exe')
-        $uninstallCmd = @"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&{
-    Remove-Item -Recurse -Force '$InstallDir' -ErrorAction SilentlyContinue
-    Remove-Item -Force (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Optimum.lnk') -ErrorAction SilentlyContinue
-    `$sm = Join-Path ([Environment]::GetFolderPath('Programs')) 'Optimum'
-    if (Test-Path `$sm) { Remove-Item -Recurse -Force `$sm }
-    Remove-Item -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Optimum_is1' -Recurse -ErrorAction SilentlyContinue
-}"
-"@
-        Set-ItemProperty -Path $regKey -Name 'UninstallString' -Value ($uninstallCmd -replace "`r?`n",' ')
+        $uninstaller = Join-Path $InstallDir 'uninstall.ps1'
+        if (-not (Test-Path $uninstaller)) {
+            throw "Packaged uninstaller not found: $uninstaller"
+        }
+        $uninstallCmd = 'powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' +
+            $uninstaller + '" -InstallDir "' + $InstallDir + '" -Force'
+        Set-ItemProperty -Path $regKey -Name 'UninstallString' -Value $uninstallCmd
         Set-ItemProperty -Path $regKey -Name 'NoModify' -Value 1 -Type DWord
         Set-ItemProperty -Path $regKey -Name 'NoRepair' -Value 1 -Type DWord
 
