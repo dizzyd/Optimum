@@ -37,6 +37,8 @@ public static class Program
         }
         catch (Exception ex)
         {
+            if (!Logger.IsInitialized)
+                Logger.Init(AppContext.BaseDirectory);
             Logger.LogError($"[Optimum] Fatal error: {ex.Message}");
             Logger.LogError(ex.StackTrace ?? "(no stack trace)");
             return LaunchVanillaFallback(args, ex.Message);

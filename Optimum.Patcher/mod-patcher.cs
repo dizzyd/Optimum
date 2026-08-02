@@ -223,6 +223,7 @@ public static class ModPatcher
                 new("Vintagestory.GameContent.EntityDressedHumanoid", "OnTesselation", 2),
                 new("Vintagestory.GameContent.EntityDressedHumanoid", "OnTesselation", 3),
                 new("Vintagestory.GameContent.GearRenderer", "Init", 0),
+                new("Vintagestory.GameContent.GearRenderer", "LoadShader", 0),
                 new("Vintagestory.GameContent.GearRenderer", "OnRenderFrame", 2),
                 new("Vintagestory.GameContent.GearRenderer", "updateSuperMechState", 2),
             ]);

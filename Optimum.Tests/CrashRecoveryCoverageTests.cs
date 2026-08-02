@@ -19,11 +19,12 @@ public sealed class CrashRecoveryCoverageTests
 
         Assert.Contains("if (shape == null) return;", source);
         Assert.Contains("if (tripodAnim.renderer == null)", source);
-        Assert.Contains("if (tripodAnim?.renderer == null) return;", source);
+        Assert.Contains("optimumGearRendererDisabled || tripodAnim?.renderer == null", source);
         Assert.Contains("if (shape == null)", runtime);
         Assert.Contains("if (tripodAnim.renderer == null)", runtime);
-        Assert.Contains("if (tripodAnim?.renderer != null)", runtime);
-        Assert.Contains("if (tripodAnim?.renderer == null)", runtime);
+        Assert.Contains("optimumGearRendererDisabled || tripodAnim?.renderer == null", runtime);
+        Assert.Contains("DisableOptimumGearRenderer", source);
+        Assert.Contains("DisableOptimumGearRenderer", runtime);
     }
 
     [Fact]
@@ -33,8 +34,25 @@ public sealed class CrashRecoveryCoverageTests
 
         Assert.Contains("Vintagestory.GameContent.GearRenderer", patcher);
         Assert.Contains("new(\"Vintagestory.GameContent.GearRenderer\", \"Init\", 0)", patcher);
+        Assert.Contains("new(\"Vintagestory.GameContent.GearRenderer\", \"LoadShader\", 0)", patcher);
         Assert.Contains("new(\"Vintagestory.GameContent.GearRenderer\", \"OnRenderFrame\", 2)", patcher);
         Assert.Contains("new(\"Vintagestory.GameContent.GearRenderer\", \"updateSuperMechState\", 2)", patcher);
+    }
+
+    [Fact]
+    public void OitRendererDisablesItsFeatureAfterAResourceFailure()
+    {
+        string source = PatchReader.ReadPatch(
+            "patches/VintagestoryLib/Vintagestory.Client.NoObf/SystemRenderOITLayers.cs.patch");
+        string patcher = Read("Optimum.Patcher/Program.cs");
+
+        Assert.Contains("program.Disposed", source);
+        Assert.Contains("programByName.Disposed", source);
+        Assert.Contains("SystemRenderOITLayers.optimumOitDisabled", source);
+        Assert.Contains("currentActiveShader.Use()", source);
+        Assert.Contains("new(\"Vintagestory.Client.NoObf.SystemRenderOITLayers/BeforeOIT\", \"OnRenderFrame\", 2)", patcher);
+        Assert.Contains("new(\"Vintagestory.Client.NoObf.SystemRenderOITLayers/AfterOIT\", \"OnRenderFrame\", 2)", patcher);
+        Assert.Contains("DisableOptimumOit", patcher);
     }
 
     [Fact]
@@ -94,6 +112,10 @@ public sealed class CrashRecoveryCoverageTests
         Assert.Contains("rmdir /s /q", uninstaller);
         Assert.Contains("Start-Process", uninstaller);
         Assert.Contains("Vintage Story was not modified", uninstaller);
+        Assert.Contains("$batchLog", uninstaller);
+        Assert.Contains("$failedPaths", uninstaller);
+        Assert.Contains("cleanup_failed=0", Read("scripts/uninstall.sh"));
+        Assert.Contains("remove_file()", Read("scripts/uninstall.sh"));
     }
 
     private static string Read(string relativePath)

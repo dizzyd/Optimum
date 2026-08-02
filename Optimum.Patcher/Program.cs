@@ -121,6 +121,12 @@ var membersToInject = new Dictionary<string, List<string>>
     {
         "RegisterOptimumShaderProgram",
     },
+    ["Vintagestory.Client.NoObf.SystemRenderOITLayers"] = new()
+    {
+        "optimumOitDisabled",
+        "optimumOitFailureLogged",
+        "DisableOptimumOit",
+    },
     // Settings tab: inject the field, callbacks, and hook helper
     ["Vintagestory.Client.NoObf.GuiCompositeSettings"] = new()
     {
@@ -299,6 +305,9 @@ var targets = new List<MethodTarget>
     new("Vintagestory.Client.NoObf.ShaderRegistry", "registerDefaultShaderCodePrefixes", 2),
     new("Vintagestory.Client.NoObf.ShaderRegistry", "registerDefaultShaderProgramsPre", 0),
     new("Vintagestory.Client.NoObf.ShaderRegistry", "loadRegisteredShaderPrograms", 0),
+    // OIT: skip disposed shaders and restore render state after a failed OIT frame.
+    new("Vintagestory.Client.NoObf.SystemRenderOITLayers/BeforeOIT", "OnRenderFrame", 2),
+    new("Vintagestory.Client.NoObf.SystemRenderOITLayers/AfterOIT", "OnRenderFrame", 2),
     // datapath.cfg support: entry shims (ClientLinux/ClientWindows/ClientMac) all
     // funnel into this Main, so the arg injection lives here (lambda-free)
     new("Vintagestory.Client.ClientProgram", "Main", 1),

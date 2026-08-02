@@ -46,6 +46,15 @@ $registeredDir = if ($registered -and $registered.InstallLocation) {
 $registeredTarget = $registeredDir -and ((Get-NormalizedPath $InstallDir) -ieq $registeredDir)
 $standaloneMarker = Join-Path $InstallDir '.optimum/standalone-install'
 $isStandalone = Test-Path $standaloneMarker
+$uninstallLog = Join-Path ([IO.Path]::GetTempPath()) 'optimum-uninstall.log'
+
+function Write-UninstallLog([string]$Message) {
+    try {
+        Add-Content -LiteralPath $uninstallLog -Value ((Get-Date -Format 's') + ' ' + $Message)
+    } catch { }
+}
+
+Write-UninstallLog "Starting cleanup for $InstallDir"
 
 $optimumFiles = @(
     'Optimum.exe'
@@ -94,12 +103,15 @@ if (Test-Path $registryPath) {
 
 if ($isStandalone -and ($registeredTarget -or (Test-Path (Join-Path $InstallDir 'Optimum.exe')))) {
     $batchTarget = $InstallDir.Replace('%', '%%')
+    $batchLog = Join-Path ([IO.Path]::GetTempPath()) ('optimum-uninstall-' + [Guid]::NewGuid().ToString('N') + '.log')
     $cleanupScript = Join-Path ([IO.Path]::GetTempPath()) (
         'optimum-uninstall-' + [Guid]::NewGuid().ToString('N') + '.cmd')
     $cleanupLines = @(
         '@echo off'
         'setlocal'
         ('set "target={0}"' -f $batchTarget)
+        ('set "log={0}"' -f $batchLog.Replace('%', '%%'))
+        'echo Cleanup started>"%log%"'
         'set /a attempts=0'
         ':retry'
         'rmdir /s /q "%target%" >nul 2>&1'
@@ -109,6 +121,7 @@ if ($isStandalone -and ($registeredTarget -or (Test-Path (Join-Path $InstallDir 
         'timeout /t 1 /nobreak >nul 2>&1'
         'goto retry'
         ':done'
+        'if exist "%target%" (echo Cleanup failed after 60 attempts>>"%log%") else (echo Cleanup complete>>"%log%")'
         'del "%~f0" >nul 2>&1'
     )
     [IO.File]::WriteAllText(
@@ -117,23 +130,42 @@ if ($isStandalone -and ($registeredTarget -or (Test-Path (Join-Path $InstallDir 
         [Text.Encoding]::ASCII)
     $command = '/d /c call "' + $cleanupScript + '"'
     Start-Process -FilePath $env:ComSpec -ArgumentList $command -WindowStyle Hidden | Out-Null
-    Write-Host '  Removal scheduled. Vintage Story was not modified.' -ForegroundColor Green
+    Write-UninstallLog "Scheduled standalone cleanup: $InstallDir"
+    Write-Host "  Removal scheduled. Cleanup log: $batchLog" -ForegroundColor Green
+    Write-Host '  Vintage Story was not modified.' -ForegroundColor Green
     exit 0
 }
 
 $removed = 0
+$failedPaths = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $optimumFiles) {
     $path = Join-Path $InstallDir $file
     if (Test-Path $path) {
-        Remove-Item -Force $path -ErrorAction SilentlyContinue
-        $removed++
+        try {
+            Remove-Item -Force $path -ErrorAction Stop
+            $removed++
+        } catch {
+            $failedPaths.Add($path)
+            Write-UninstallLog "Could not remove ${path}: $($_.Exception.Message)"
+        }
     }
 }
 
 $optimumDirectory = Join-Path $InstallDir '.optimum'
 if (Test-Path $optimumDirectory) {
-    Remove-Item -Recurse -Force $optimumDirectory -ErrorAction SilentlyContinue
-    $removed++
+    try {
+        Remove-Item -Recurse -Force $optimumDirectory -ErrorAction Stop
+        $removed++
+    } catch {
+        $failedPaths.Add($optimumDirectory)
+        Write-UninstallLog "Could not remove ${optimumDirectory}: $($_.Exception.Message)"
+    }
+}
+
+if ($failedPaths.Count -gt 0) {
+    Write-Host "  Cleanup failed for $($failedPaths.Count) path(s). Close Optimum and retry." -ForegroundColor Red
+    Write-Host "  Log: $uninstallLog" -ForegroundColor DarkGray
+    exit 1
 }
 
 Write-Host ''
