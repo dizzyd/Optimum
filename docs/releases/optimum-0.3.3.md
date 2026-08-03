@@ -17,7 +17,7 @@ Optimum 0.3.3 targets Vintage Story 1.22.5 and carries the crash recovery work f
 - The launcher drains patcher output through concurrent readers, stops a hung patcher after five minutes, restores vanilla built-in mods through temporary files, and reports rollback failures.
 - Cache read, hash, and manifest-write failures abort through the same restore path. Assembly loading rejects an entry that resolves from a path outside the patched cache.
 - The Windows installer checks package completion, checks the package process result, runs the full runtime preflight, and swaps the staged tree through a temporary directory with rollback.
-- The installers accept the two validated `ilspycmd` releases, `10.1.0.8386` and `10.1.1.8388`, while the repository keeps `10.1.1.8388` as the preferred pin. Unvalidated revisions and prereleases stop before decompilation.
+- The installers accept stable four-part `ilspycmd` versions from `10.1.0.8386` through `10.1.1.8388`, inclusive, while the repository keeps `10.1.1.8388` as the preferred pin. Versions outside the range and prereleases stop before decompilation.
 - Bash and PowerShell bootstrap scripts normalize patch, source, generated, and runtime-donor files to LF. Git clone commands set the repository EOL policy before each checkout.
 - The Windows package ships a standalone uninstaller that removes its own folder after PowerShell exits, records cleanup results, reports failed paths, and leaves the user's vanilla Vintage Story installation intact.
 

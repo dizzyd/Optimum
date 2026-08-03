@@ -402,19 +402,26 @@ function Get-Pinned-ILSpyVersion {
     return $version
 }
 
-function Get-Accepted-ILSpyVersions {
+function Get-Accepted-ILSpyVersionRange {
     $manifest = Join-Path $Root '.config\ilspycmd-compat.json'
     if (-not (Test-Path $manifest)) {
-        return @('10.1.0.8386', '10.1.1.8388')
+        return [pscustomobject]@{
+            Minimum = [Version]'10.1.0.8386'
+            Maximum = [Version]'10.1.1.8388'
+        }
     }
 
     $json = Get-Content $manifest -Raw | ConvertFrom-Json
-    $versions = @($json.acceptedVersions | ForEach-Object { [string]$_ })
-    if ($versions.Count -eq 0) {
-        throw "Accepted ilspycmd version list is empty: $manifest"
+    $minimum = [string]$json.minimumVersion
+    $maximum = [string]$json.maximumVersion
+    if ($minimum -notmatch '^\d+\.\d+\.\d+\.\d+$' -or $maximum -notmatch '^\d+\.\d+\.\d+\.\d+$') {
+        throw "ilspycmd version range is invalid: $manifest"
     }
 
-    return $versions
+    return [pscustomobject]@{
+        Minimum = [Version]$minimum
+        Maximum = [Version]$maximum
+    }
 }
 
 function Get-ILSpyVersion {
@@ -433,11 +440,12 @@ function Assert-ILSpyVersion {
     if (-not $command) { throw "ilspycmd is not installed." }
 
     $actual = Get-ILSpyVersion $command
-    $accepted = Get-Accepted-ILSpyVersions
-    if (-not $actual -or -not [bool]($accepted | Where-Object { $actual -eq [string]$_ })) {
-        $acceptedText = ($accepted | ForEach-Object { [string]$_ }) -join ', '
+    $range = Get-Accepted-ILSpyVersionRange
+    $actualVersion = if ($actual) { [Version]$actual } else { $null }
+    if ($null -eq $actualVersion -or $actualVersion -lt $range.Minimum -or $actualVersion -gt $range.Maximum) {
+        $acceptedText = "$($range.Minimum) through $($range.Maximum)"
         $preferred = Get-Pinned-ILSpyVersion
-        throw "ilspycmd version mismatch: found '$actual' at '$command'. Accepted versions: $acceptedText. Preferred version: $preferred. Update the global tool and run the installer again."
+        throw "ilspycmd version mismatch: found '$actual' at '$command'. Accepted range: $acceptedText. Preferred version: $preferred. Update the global tool and run the installer again."
     }
 
     Write-Log "Using ilspycmd $actual from $command"

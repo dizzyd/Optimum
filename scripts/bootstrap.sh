@@ -53,7 +53,7 @@ pinned_ilspycmd_version() {
   python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['tools']['ilspycmd']['version'])" "$manifest"
 }
 
-ilspycmd_accepted_versions() {
+ilspycmd_version_bounds() {
   local manifest="$repo_root/.config/ilspycmd-compat.json"
   if [[ -f "$manifest" ]]; then
     grep -oE '"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"' "$manifest" | tr -d '"'
@@ -62,13 +62,58 @@ ilspycmd_accepted_versions() {
   printf '%s\n' '10.1.0.8386' '10.1.1.8388'
 }
 
+ilspycmd_version_at_least() {
+  local current="$1" bound="$2"
+  local current_major current_minor current_patch current_build
+  local bound_major bound_minor bound_patch bound_build
+  IFS=. read -r current_major current_minor current_patch current_build <<< "$current"
+  IFS=. read -r bound_major bound_minor bound_patch bound_build <<< "$bound"
+  if (( 10#$current_major != 10#$bound_major )); then
+    (( 10#$current_major > 10#$bound_major ))
+    return
+  fi
+  if (( 10#$current_minor != 10#$bound_minor )); then
+    (( 10#$current_minor > 10#$bound_minor ))
+    return
+  fi
+  if (( 10#$current_patch != 10#$bound_patch )); then
+    (( 10#$current_patch > 10#$bound_patch ))
+    return
+  fi
+  (( 10#$current_build >= 10#$bound_build ))
+}
+
+ilspycmd_version_at_most() {
+  local current="$1" bound="$2"
+  local current_major current_minor current_patch current_build
+  local bound_major bound_minor bound_patch bound_build
+  IFS=. read -r current_major current_minor current_patch current_build <<< "$current"
+  IFS=. read -r bound_major bound_minor bound_patch bound_build <<< "$bound"
+  if (( 10#$current_major != 10#$bound_major )); then
+    (( 10#$current_major < 10#$bound_major ))
+    return
+  fi
+  if (( 10#$current_minor != 10#$bound_minor )); then
+    (( 10#$current_minor < 10#$bound_minor ))
+    return
+  fi
+  if (( 10#$current_patch != 10#$bound_patch )); then
+    (( 10#$current_patch < 10#$bound_patch ))
+    return
+  fi
+  (( 10#$current_build <= 10#$bound_build ))
+}
+
 ilspycmd_version_supported() {
-  local current="$1" version
+  local current="$1" bounds minimum maximum
   [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
-  while IFS= read -r version; do
-    [[ -n "$version" && "$current" == "$version" ]] && return 0
-  done < <(ilspycmd_accepted_versions)
-  return 1
+  bounds="$(ilspycmd_version_bounds)" || return 1
+  minimum="$(printf '%s\n' "$bounds" | sed -n '1p')"
+  maximum="$(printf '%s\n' "$bounds" | sed -n '2p')"
+  [[ "$minimum" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  [[ "$maximum" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  ilspycmd_version_at_least "$current" "$minimum" &&
+    ilspycmd_version_at_most "$current" "$maximum"
 }
 
 install_ilspycmd_if_missing() {

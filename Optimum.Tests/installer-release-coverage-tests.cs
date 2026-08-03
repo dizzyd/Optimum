@@ -35,24 +35,28 @@ public class InstallerReleaseCoverageTests
     public void InstallerAndBootstrapsShareIlspycmdCompatibilityFile()
     {
         using JsonDocument document = JsonDocument.Parse(Read(".config/ilspycmd-compat.json"));
-        JsonElement versions = document.RootElement.GetProperty("acceptedVersions");
+        JsonElement minimum = document.RootElement.GetProperty("minimumVersion");
+        JsonElement maximum = document.RootElement.GetProperty("maximumVersion");
 
-        Assert.Equal(2, versions.GetArrayLength());
-        Assert.Equal("10.1.0.8386", versions[0].GetString());
-        Assert.Equal("10.1.1.8388", versions[1].GetString());
+        Assert.Equal("10.1.0.8386", minimum.GetString());
+        Assert.Equal("10.1.1.8388", maximum.GetString());
         Assert.Contains(".config/ilspycmd-compat.json", Read("scripts/install-linux.sh"));
         Assert.Contains(".config/ilspycmd-compat.json", Read("scripts/bootstrap.sh"));
         Assert.Contains(".config/ilspycmd-compat.json", Read("scripts/bootstrap.ps1"));
         Assert.Contains(".config\\ilspycmd-compat.json", Read("scripts/install-windows.ps1"));
-        Assert.Contains("Get-Accepted-ILSpyVersions", Read("scripts/install-windows.ps1"));
-        Assert.Contains("acceptedVersions", Read("scripts/install-windows.ps1"));
-        Assert.Contains("Accepted versions:", Read("scripts/install-windows.ps1"));
+        Assert.Contains("Get-Accepted-ILSpyVersionRange", Read("scripts/install-windows.ps1"));
+        Assert.Contains("Get-IlspycmdVersionRange", Read("scripts/bootstrap.ps1"));
+        Assert.Contains("minimumVersion", Read("scripts/install-windows.ps1"));
+        Assert.Contains("maximumVersion", Read("scripts/install-windows.ps1"));
+        Assert.Contains("Accepted range:", Read("scripts/install-windows.ps1"));
         Assert.DoesNotContain("$actual -ne $required", Read("scripts/install-windows.ps1"));
         Assert.Contains("^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$", Read("scripts/install-linux.sh"));
         Assert.Contains("^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$", Read("scripts/bootstrap.sh"));
         Assert.Contains("^\\d+\\.\\d+\\.\\d+\\.\\d+$", Read("scripts/bootstrap.ps1"));
+        Assert.Contains("ilspycmd_version_at_least", Read("scripts/install-linux.sh"));
+        Assert.Contains("ilspycmd_version_at_most", Read("scripts/install-linux.sh"));
+        Assert.DoesNotContain("acceptedVersions", Read("scripts/install-linux.sh"));
         Assert.DoesNotContain("acceptedPrefixes", Read("scripts/install-linux.sh"));
-        Assert.DoesNotContain("acceptedPrefixes", Read("scripts/bootstrap.sh"));
         Assert.DoesNotContain("Get-AcceptedIlspycmdPrefixes", Read("scripts/bootstrap.ps1"));
     }
 

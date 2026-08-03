@@ -340,7 +340,7 @@ If patching or startup validation fails for any reason:
 
 `--validate-only` always invalidates the cache, patches every target, runs the Cecil evaluation-stack verifier, loads every patched assembly, reflects every type, JIT-validates every non-generic method, and verifies `ClientProgram.Main` before it returns. The launcher holds exclusive locks for the selected data path and game directory during the patch and launch process. The loader rejects required assemblies that resolve outside the patched cache. Cache read, hash, and manifest-write errors use the same abort and restore path. The Windows installer checks the package completion marker, captures the package success flag before its native exit code, runs `Optimum.exe --validate-only` from the staged package before it copies files into the selected install directory, and swaps the package through a temporary tree with rollback. A failed preflight stops installation and prints the captured launcher output.
 
-The decompiler manifest lists the two validated `ilspycmd` versions, `10.1.0.8386` and `10.1.1.8388`. The build prefers `10.1.1.8388` for reproducible CI output. Installers reject unvalidated revisions, prereleases, and future versions instead of treating a minor-version prefix as proof of compatible decompiler output.
+The decompiler manifest sets an inclusive `ilspycmd` range from `10.1.0.8386` through `10.1.1.8388`. The build prefers `10.1.1.8388` for reproducible CI output. Installers reject versions below or above that range, malformed versions, and prereleases.
 
 ## Performance Budget
 
