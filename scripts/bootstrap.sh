@@ -53,21 +53,21 @@ pinned_ilspycmd_version() {
   python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['tools']['ilspycmd']['version'])" "$manifest"
 }
 
-ilspycmd_accepted_prefixes() {
+ilspycmd_accepted_versions() {
   local manifest="$repo_root/.config/ilspycmd-compat.json"
   if [[ -f "$manifest" ]]; then
-    grep -oE '"[0-9]+(\.[0-9]+)+\."' "$manifest" | tr -d '"'
+    grep -oE '"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"' "$manifest" | tr -d '"'
     return
   fi
-  printf '%s\n' '10.0.' '10.1.'
+  printf '%s\n' '10.1.0.8386' '10.1.1.8388'
 }
 
 ilspycmd_version_supported() {
-  local current="$1" prefix
+  local current="$1" version
   [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
-  while IFS= read -r prefix; do
-    [[ -n "$prefix" && "$current" == "$prefix"* ]] && return 0
-  done < <(ilspycmd_accepted_prefixes)
+  while IFS= read -r version; do
+    [[ -n "$version" && "$current" == "$version" ]] && return 0
+  done < <(ilspycmd_accepted_versions)
   return 1
 }
 

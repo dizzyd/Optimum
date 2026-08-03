@@ -1,6 +1,6 @@
 {
-  "acceptedPrefixes": [
-    "10.0.",
-    "10.1."
+  "acceptedVersions": [
+    "10.1.0.8386",
+    "10.1.1.8388"
   ]
 }

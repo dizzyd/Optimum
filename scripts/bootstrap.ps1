@@ -117,11 +117,11 @@ function Get-PinnedIlspycmdVersion {
     return $json.tools.ilspycmd.version
 }
 
-function Get-AcceptedIlspycmdPrefixes {
+function Get-AcceptedIlspycmdVersions {
     $manifest = Join-Path $repoRoot '.config/ilspycmd-compat.json'
-    if (-not (Test-Path $manifest)) { return @('10.0.', '10.1.') }
+    if (-not (Test-Path $manifest)) { return @('10.1.0.8386', '10.1.1.8388') }
     $json = Get-Content $manifest -Raw | ConvertFrom-Json
-    return @($json.acceptedPrefixes)
+    return @($json.acceptedVersions)
 }
 
 function Install-IlspycmdIfMissing {
@@ -137,9 +137,9 @@ function Install-IlspycmdIfMissing {
         if (-not $pinned) { return }
         $verLine = Invoke-NativeStep { & ilspycmd --version 2>$null | Select-Object -First 1 }
         $current = if ($verLine) { ($verLine -split '\s+')[1] } else { '' }
-        $acceptablePrefix = Get-AcceptedIlspycmdPrefixes
+        $acceptableVersion = Get-AcceptedIlspycmdVersions
         $isStableVersion = $current -match '^\d+\.\d+\.\d+\.\d+$'
-        $currentOk = $isStableVersion -and [bool]($acceptablePrefix | Where-Object { $current.StartsWith($_) })
+        $currentOk = $isStableVersion -and [bool]($acceptableVersion | Where-Object { $current -eq [string]$_ })
         if ($currentOk) { return }
         Write-Host "ilspycmd $current is unsupported by this patch set, installing $pinned"
         Invoke-NativeStep { dotnet tool uninstall -g ilspycmd 2>&1 | Out-Null }

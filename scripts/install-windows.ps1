@@ -402,12 +402,27 @@ function Get-Pinned-ILSpyVersion {
     return $version
 }
 
+function Get-Accepted-ILSpyVersions {
+    $manifest = Join-Path $Root '.config\ilspycmd-compat.json'
+    if (-not (Test-Path $manifest)) {
+        return @('10.1.0.8386', '10.1.1.8388')
+    }
+
+    $json = Get-Content $manifest -Raw | ConvertFrom-Json
+    $versions = @($json.acceptedVersions | ForEach-Object { [string]$_ })
+    if ($versions.Count -eq 0) {
+        throw "Accepted ilspycmd version list is empty: $manifest"
+    }
+
+    return $versions
+}
+
 function Get-ILSpyVersion {
     param([Parameter(Mandatory=$true)][string]$Command)
 
     $line = Invoke-NativeStep { & $Command --version 2>$null | Select-Object -First 1 }
-    if ([string]$line -match '\b\d+\.\d+\.\d+\.\d+\b') {
-        return $Matches[0]
+    if ([string]$line -match '^\s*(?:ilspycmd:\s*)?(\d+\.\d+\.\d+\.\d+)\s*$') {
+        return $Matches[1]
     }
 
     return $null
@@ -417,10 +432,12 @@ function Assert-ILSpyVersion {
     $command = Find-ILSpyCmd
     if (-not $command) { throw "ilspycmd is not installed." }
 
-    $required = Get-Pinned-ILSpyVersion
     $actual = Get-ILSpyVersion $command
-    if ($actual -ne $required) {
-        throw "ilspycmd version mismatch: found '$actual' at '$command', required '$required'. Update the global tool and run the installer again."
+    $accepted = Get-Accepted-ILSpyVersions
+    if (-not $actual -or -not [bool]($accepted | Where-Object { $actual -eq [string]$_ })) {
+        $acceptedText = ($accepted | ForEach-Object { [string]$_ }) -join ', '
+        $preferred = Get-Pinned-ILSpyVersion
+        throw "ilspycmd version mismatch: found '$actual' at '$command'. Accepted versions: $acceptedText. Preferred version: $preferred. Update the global tool and run the installer again."
     }
 
     Write-Log "Using ilspycmd $actual from $command"
