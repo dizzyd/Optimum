@@ -41,37 +41,44 @@ public sealed class CacheManager
     /// Validates the cache. Returns the manifest if valid, null if a re-patch is needed.
     /// Checks the manifest inputs and the cached assembly hash before launch.
     /// </summary>
-    public CacheManifest? ValidateCache()
+    public CacheManifest? ValidateCache(IReadOnlyCollection<string>? requiredAssemblies = null)
     {
-        try
-        {
-            return ValidateCacheCore();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError($"[Optimum] Cache validation failed: {ex.Message}");
-            return null;
-        }
+        return ValidateCacheCore(requiredAssemblies);
     }
 
-    private CacheManifest? ValidateCacheCore()
+    private CacheManifest? ValidateCacheCore(IReadOnlyCollection<string>? requiredAssemblies)
     {
         if (!File.Exists(ManifestPath))
             return null;
 
+        string json = File.ReadAllText(ManifestPath);
         CacheManifest? manifest;
         try
         {
-            var json = File.ReadAllText(ManifestPath);
             manifest = JsonSerializer.Deserialize<CacheManifest>(json, JsonOpts);
         }
-        catch
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
         {
             return null;
         }
 
         if (manifest is null)
             return null;
+
+        if (requiredAssemblies is not null)
+        {
+            foreach (string requiredAssembly in requiredAssemblies)
+            {
+                bool listed = manifest.Targets.Exists(target =>
+                    string.Equals(target.Assembly, requiredAssembly, StringComparison.OrdinalIgnoreCase));
+                if (!listed || !File.Exists(Path.Combine(_cacheDir, requiredAssembly)))
+                    return null;
+            }
+        }
 
         // Version check
         if (manifest.OptimumVersion != _optimumVersion)
@@ -157,8 +164,26 @@ public sealed class CacheManager
     /// </summary>
     public void Invalidate()
     {
+        if (Directory.Exists(ManifestPath))
+            throw new IOException($"Cache manifest path is a directory: {ManifestPath}");
+
         if (File.Exists(ManifestPath))
             File.Delete(ManifestPath);
+    }
+
+    public bool TryInvalidate(out string? failureReason)
+    {
+        try
+        {
+            Invalidate();
+            failureReason = null;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            failureReason = ex.Message;
+            return false;
+        }
     }
 
     /// <summary>

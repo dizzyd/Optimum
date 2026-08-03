@@ -99,6 +99,50 @@ public sealed class CrashRecoveryCoverageTests
     }
 
     [Fact]
+    public void RuntimeFailureAbortsInsteadOfLaunchingVanilla()
+    {
+        string program = Read("Optimum.Launcher/Program.cs");
+        string loader = Read("Optimum.Launcher/AssemblyLoader.cs");
+        string patcher = Read("Optimum.Patcher/mod-patcher.cs");
+
+        Assert.Contains("--validate-only", program);
+        Assert.Contains("ValidatePatchedRuntime", program);
+        Assert.Contains("AcquireLaunchLock", program);
+        Assert.Contains("FileShare.None", program);
+        Assert.Contains("game.lock", program);
+        Assert.Contains("PrepareMethod", program);
+        Assert.Contains("TryInvalidate", program);
+        Assert.Contains("Launch aborted", program);
+        Assert.Contains("TryRestoreVanillaMods", program);
+        Assert.DoesNotContain("LaunchVanillaFallback", program);
+        Assert.Contains("RequiredPatchedAssemblies", loader);
+        Assert.Contains("Required patched assembly is missing", loader);
+        Assert.Contains("if (total < 0)", patcher);
+        Assert.Contains("failed output validation", patcher);
+        Assert.Contains("requireAllTargets: true", patcher);
+        Assert.Contains("Optional: true", patcher);
+        Assert.Contains("TargetDeclaringType", Read("Optimum.Patcher/Program.cs"));
+        Assert.Contains("targetParameterTypes", Read("Optimum.Patcher/ILHook.cs"));
+        Assert.Contains("TargetReturnType", Read("Optimum.Patcher/ILPatcher.cs"));
+        Assert.Contains("TargetCallingConvention", Read("Optimum.Patcher/ILPatcher.cs"));
+        Assert.Contains("IlStackVerifier.VerifyModule", Read("Optimum.Patcher/ILPatcher.cs"));
+    }
+
+    [Fact]
+    public void WindowsInstallerValidatesTheStagedRuntimeBeforeCopyingIt()
+    {
+        string installer = Read("scripts/install-windows.ps1");
+
+        Assert.Contains("Assert-ILSpyVersion", installer);
+        Assert.Contains("Invoke-RuntimePreflight", installer);
+        Assert.Contains("--validate-only", installer);
+        Assert.Contains("The package was not installed", installer);
+        Assert.Contains("package-complete", installer);
+        Assert.Contains("Install-StagedPackage", installer);
+        Assert.Contains("rollback", installer);
+    }
+
+    [Fact]
     public void WindowsPackageShipsAStandaloneDelayedUninstaller()
     {
         string package = Read("scripts/package.ps1");
@@ -143,6 +187,11 @@ public sealed class HeadControllerPoseFallbackTests
             instruction.Operand is MethodReference method && method.Name == "GetPosebyName");
         Assert.DoesNotContain(fixture.GetPose.Body.Instructions, instruction =>
             instruction.Operand is MethodReference method && method.DeclaringType.FullName == "System.InvalidOperationException");
+        Assert.Empty(IlStackVerifier.VerifyMethod(fixture.GetPose));
+
+        fixture.GetPose.Body.Instructions.Clear();
+        fixture.GetPose.Body.GetILProcessor().Append(Instruction.Create(OpCodes.Ret));
+        Assert.Contains("stack underflow", string.Join("\n", IlStackVerifier.VerifyMethod(fixture.GetPose)));
     }
 
     private static Fixture CreateFixture()

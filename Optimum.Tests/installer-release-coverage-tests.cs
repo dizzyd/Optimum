@@ -144,6 +144,29 @@ public class InstallerReleaseCoverageTests
     }
 
     [Fact]
+    public void WindowsInstallerCapturesPackageSuccessBeforeReadingExitCode()
+    {
+        string installer = Read("scripts/install-windows.ps1");
+        int successIndex = installer.IndexOf("$packageSucceeded = $?", StringComparison.Ordinal);
+        int exitCodeIndex = installer.IndexOf("$packageExitCode = $LASTEXITCODE", StringComparison.Ordinal);
+
+        Assert.True(successIndex >= 0);
+        Assert.True(exitCodeIndex > successIndex);
+    }
+
+    [Fact]
+    public void CacheValidationRequiresEveryPatchedAssembly()
+    {
+        string cacheManager = Read("Optimum.Launcher/CacheManager.cs");
+        string program = Read("Optimum.Launcher/Program.cs");
+
+        Assert.Contains("IReadOnlyCollection<string>? requiredAssemblies", cacheManager);
+        Assert.Contains("requiredAssembly", cacheManager);
+        Assert.Contains("ValidateCache(requiredAssemblies)", program);
+        Assert.Contains("ValidatePatchedRuntime", program);
+    }
+
+    [Fact]
     public void WindowsPackageShipsTheRuntimeLauncherAndDonors()
     {
         string package = Read("scripts/package.ps1");
@@ -154,6 +177,7 @@ public class InstallerReleaseCoverageTests
         Assert.Contains("VSEssentials.Donor.dll", package);
         Assert.Contains("VSSurvivalMod.Donor.dll", package);
         Assert.Contains("Vintagestory.exe", package);
+        Assert.Contains("package-complete", package);
     }
 
     [Fact]

@@ -326,9 +326,21 @@ int total = ILPatcher.PatchWithInjection(
     vanillaPath, compiledPath, outputPath,
     typesToInject, membersToInject, targets,
     // IL hooks: insert call AFTER EndIf in ComposerHeader to add the Extra tab button
-    new List<(string typeName, string methodName, int paramCount, string hookMethod, string targetCall)>
+    new List<HookTarget>
     {
-        ("Vintagestory.Client.NoObf.GuiCompositeSettings", "ComposerHeader", 2, "_AddOptimumTab", "EndIf"),
+        new(
+            "Vintagestory.Client.NoObf.GuiCompositeSettings",
+            "ComposerHeader",
+            2,
+            "_AddOptimumTab",
+            "EndIf",
+            TargetDeclaringType: "Vintagestory.API.Client.GuiComposer",
+            TargetParameterTypes: [],
+            TargetReturnType: "Vintagestory.API.Client.GuiComposer",
+            TargetHasThis: true,
+            TargetExplicitThis: false,
+            TargetCallingConvention: MethodCallingConvention.Default,
+            TargetGenericArity: 0),
     });
 
 Console.WriteLine($"\nDone.");

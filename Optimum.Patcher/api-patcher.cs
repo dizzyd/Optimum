@@ -118,6 +118,14 @@ public static class ApiPatcher
                 string.Join("\n", selfReferenceErrors));
         }
 
+        var ilErrors = IlStackVerifier.VerifyModule(vanilla.MainModule);
+        if (ilErrors.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Patched API contains invalid IL:\n" +
+                string.Join("\n", ilErrors));
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
         vanilla.Write(outputPath, new WriterParameters { WriteSymbols = preserveSymbols });
         if (preserveSymbols)
@@ -473,17 +481,27 @@ public static class ApiPatcher
 
         var body = new MethodBody(getPose)
         {
-            InitLocals = false,
+            InitLocals = true,
         };
+        var animationManagerLocal = new VariableDefinition(module.ImportReference(animationManager));
+        var animatorLocal = new VariableDefinition(module.ImportReference(animator));
+        body.Variables.Add(animationManagerLocal);
+        body.Variables.Add(animatorLocal);
         var processor = body.GetILProcessor();
         var fallback = Instruction.Create(OpCodes.Newobj, module.ImportReference(elementPoseCtor));
         var returnExistingPose = Instruction.Create(OpCodes.Ret);
 
         processor.Append(Instruction.Create(OpCodes.Ldarg_0));
         processor.Append(Instruction.Create(OpCodes.Ldfld, module.ImportReference(animationManagerField)));
+        processor.Append(Instruction.Create(OpCodes.Stloc, animationManagerLocal));
+        processor.Append(Instruction.Create(OpCodes.Ldloc, animationManagerLocal));
         processor.Append(Instruction.Create(OpCodes.Brfalse, fallback));
+        processor.Append(Instruction.Create(OpCodes.Ldloc, animationManagerLocal));
         processor.Append(Instruction.Create(OpCodes.Callvirt, module.ImportReference(animatorGetter)));
+        processor.Append(Instruction.Create(OpCodes.Stloc, animatorLocal));
+        processor.Append(Instruction.Create(OpCodes.Ldloc, animatorLocal));
         processor.Append(Instruction.Create(OpCodes.Brfalse, fallback));
+        processor.Append(Instruction.Create(OpCodes.Ldloc, animatorLocal));
         processor.Append(Instruction.Create(OpCodes.Ldarg_1));
         processor.Append(Instruction.Create(OpCodes.Ldc_I4, (int)StringComparison.InvariantCultureIgnoreCase));
         processor.Append(Instruction.Create(OpCodes.Callvirt, module.ImportReference(getPoseByName)));

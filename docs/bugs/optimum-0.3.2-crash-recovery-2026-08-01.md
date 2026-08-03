@@ -48,7 +48,7 @@ The standalone Windows cleanup writes a temporary log with its result. The in-pl
 
 ## Launcher cache recovery
 
-`CacheManager` stores a SHA-256 hash for each patched assembly and rejects a manifest when the cached bytes differ. Cache assemblies, PDB files, and manifests use temporary paths followed by replacement. Cache validation treats I/O and manifest errors as a cache miss, so the launcher enters the existing patch path instead of terminating before fallback.
+`CacheManager` stores a SHA-256 hash for each patched assembly and rejects a manifest when the cached bytes differ. Cache assemblies, PDB files, and manifests use temporary paths followed by replacement. Cache validation treats I/O and manifest errors as a cache miss, so the launcher enters the existing patch path and reports a nonzero failure if that path cannot produce every required assembly.
 
 ## Scope limits
 

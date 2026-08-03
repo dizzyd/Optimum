@@ -239,13 +239,19 @@ try {
         '.optimum/donors/VSEssentials.Donor.dll',
         '.optimum/donors/VSSurvivalMod.Donor.dll',
         '.optimum/vanilla/Mods/VSEssentials.dll',
-        '.optimum/vanilla/Mods/VSSurvivalMod.dll'
+        '.optimum/vanilla/Mods/VSSurvivalMod.dll',
         '.optimum/standalone-install'
     )) {
         if (-not (Test-Path (Join-Path $stageDir $requiredStageFile))) {
             throw "Required package file not found: $requiredStageFile"
         }
     }
+
+    $completionMarker = Join-Path $stageDir '.optimum/package-complete'
+    [IO.File]::WriteAllText(
+        $completionMarker,
+        "Package validation completed for Optimum $optVer",
+        (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host "Folder ready: $stageDir" -ForegroundColor Green
 
