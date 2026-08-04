@@ -22,7 +22,7 @@ public static class OptimumConfig
     /// Supplies the version to every managed assembly. Packaging scripts read
     /// the root VERSION file. Keep both values equal for each release.
     /// </summary>
-    public const string Version = "0.3.3";
+    public const string Version = "0.3.4";
 
     public static bool RepulsionGateEnabled = true;
     public static int RepulsionDistance = 64;
@@ -51,7 +51,7 @@ public static class OptimumConfig
     /// VRAM on a fragment-bound scene. Still default false: that is one
     /// trial per config on one route/GPU, and the 1%-low direction
     /// inverted between the two days' scenes, so the flip to true waits
-    /// for a repeat run confirming the pattern (V2.2 in docs/todo.md).
+    /// for a repeat run confirming the pattern.
     /// </summary>
     public static bool GreedyMeshEnabled = false;
 
